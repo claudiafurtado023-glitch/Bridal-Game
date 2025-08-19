@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdade ou Consequência – Aleatório</title>
+  <style>
+    :root{
+      --bg:#0a0f1a; /* céu/noite no mar */
+      --card:#0f172a;
+      --accent:#9ae6b4; /* verde suave */
+      --accent-2:#60a5fa; /* azul */
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 600px at 50% -20%, #12203a, var(--bg));
+      color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{width:min(900px,100%);}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:20px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      padding:24px; backdrop-filter: blur(6px);
+    }
+    .title{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
+    .title h1{font-size:20px; margin:0; letter-spacing:.3px}
+    .subtitle{color:var(--muted); font-size:14px; margin:6px 0 0 0}
+    .big{
+      font-size: clamp(22px, 3.6vw, 32px);
+      line-height:1.35; margin:16px 0 0 0;
+    }
+    .controls{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+    button{
+      appearance:none; border:none; cursor:pointer; padding:12px 16px; border-radius:12px; font-weight:600; font-size:15px;
+      transition: transform .08s ease, box-shadow .2s ease, background .2s ease;
+      box-shadow: 0 6px 14px rgba(0,0,0,.25);
+    }
+    button:active{ transform: translateY(1px) }
+    .primary{ background: linear-gradient(120deg, var(--accent), #7dd3fc); color:#042; }
+    .secondary{ background: linear-gradient(120deg, #c7d2fe, var(--accent-2)); color:#08213a }
+    .ghost{ background: rgba(255,255,255,.06); color:var(--text); border:1px solid rgba(255,255,255,.15)}
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+    .spacer{flex:1}
+    .bubble{
+      margin-top:18px; padding:18px; border-radius:16px; background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .mini{ font-size:12px; color:var(--muted) }
+    label{font-size:13px; color:var(--muted)}
+    .pill{padding:4px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.14); color:var(--muted); font-size:12px}
+    .footer{margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .choice{font-weight:700; letter-spacing:.3px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="title">
+        <div>
+          <h1>🎉 Despedida de Solteira – Verdade ou Consequência</h1>
+          <p class="subtitle">Cuidado: risos e segredos a bordo! Quem se atreve? 😉</p>
+        </div>
+        <button class="ghost" id="fullscreenBtn" title="Ecrã inteiro">⛶</button>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="btnPergunta">🎤 Pergunta</button>
+        <button class="secondary" id="btnDesafio">🔥 Desafio</button>
+        <span class="spacer"></span>
+        <label><input type="checkbox" id="noRepeat" checked> Sem repetição</label>
+        <button class="ghost" id="resetBtn" title="Limpar histórico">⟲ Reiniciar</button>
+      </div>
+
+      <div class="bubble">
+        <div class="row"><span class="pill" id="modePill">—</span></div>
+        <p id="output" class="big">Carrega num botão para começar!</p>
+        <div class="footer">
+          <button class="ghost" id="copyBtn">Copiar</button>
+          <button class="ghost" id="shareBtn">Partilhar</button>
+        </div>
+        <p class="mini">Dica: podes substituir a frase de abertura na linha “subtitle” no HTML.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const perguntas = [
+      "Qual foi a situação mais engraçada/estranha que já viveste num encontro?",
+      "Se tivesses que escolher alguém famoso para um encontro secreto… quem seria?",
+      "Já fingiste gostar de um presente só para não magoar a pessoa? Qual foi?",
+      "Qual foi a maior gaffe que já cometeste a enviar mensagem para a pessoa errada?",
+      "Quem aqui achas que seria a mais provável de se esquecer do próprio casamento?",
+      "Já tiveste uma paixão inesperada por alguém completamente ‘proibido’?",
+      "Se tivesses de casar com uma celebridade, quem seria?",
+      "Qual é o teu crush secreto de adolescência que nunca confessaste?",
+      "Já inventaste uma desculpa absurda para fugir de um encontro? Qual?",
+      "Qual foi a coisa mais embaraçosa que já disseste em voz alta sem querer?",
+      "Quem aqui achas que seria a mais divertida numa noite de solteira?",
+      "Qual foi a pior cantada que já recebeste?",
+      "Já disseste ‘eu amo-te’ e te arrependeste no segundo seguinte?",
+      "Qual foi a desculpa mais ridícula que já usaste para não responder a uma mensagem?",
+      "Preferias reviver o teu primeiro beijo ou o teu primeiro encontro? E porquê?",
+    ];
+
+    const desafios = [
+      "Canta uma música romântica bem alto para ‘declarar’ o amor à noiva.",
+      "Faz uma dança improvisada no convés como se estivesses num videoclip.",
+      "Tira uma selfie engraçada com um membro da tripulação (com consentimento!).",
+      "Desfila como numa passarela: ‘fashion walk’ no convés.",
+      "Finge ser guia turística e apresenta o barco como atração 5 estrelas.",
+      "Faz um brinde com uma frase absurda mas convincente.",
+      "Dança com a noiva como se estivessem numa novela mexicana.",
+      "Imita um animal marinho (golfinho/gaivota/peixe) durante 1 minuto.",
+      "Encena um mini ‘casamento’ divertido com uma amiga.",
+      "Fala durante 1 minuto em modo pirata sem sair do personagem.",
+      "Ensina uma microcoreografia para todas repetirem contigo.",
+      "Faz uma ‘declaração de amor’ teatral para alguém do grupo.",
+      "Faz 10 agachamentos no convés gritando ‘Eu adoro a noiva!’.",
+      "Inventa uma canção curtinha sobre a despedida e canta.",
+      "Assume o posto de ‘capitã’ e dá ordens engraçadas por 2 minutos.",
+    ];
+
+    const state = {
+      usedPerguntas: new Set(),
+      usedDesafios: new Set(),
+      lastType: null,
+    };
+
+    const output = document.getElementById('output');
+    const pill = document.getElementById('modePill');
+    const noRepeat = document.getElementById('noRepeat');
+
+    function pickRandom(arr, usedSet){
+      const pool = noRepeat.checked
+        ? arr.map((v,i)=>i).filter(i=>!usedSet.has(i))
+        : arr.map((v,i)=>i);
+      if(pool.length === 0){ return null; }
+      const idx = pool[Math.floor(Math.random()*pool.length)];
+      usedSet.add(idx);
+      return arr[idx];
+    }
+
+    function show(type){
+      let text;
+      if(type==='pergunta'){
+        text = pickRandom(perguntas, state.usedPerguntas);
+        pill.textContent = 'Pergunta';
+      }else{
+        text = pickRandom(desafios, state.usedDesafios);
+        pill.textContent = 'Desafio';
+      }
+
+      if(text===null){
+        output.textContent = 'Já usaste todos os itens desse tipo. Clica em Reiniciar para recomeçar.';
+        return;
+      }
+      output.textContent = text;
+      state.lastType = type;
+    }
+
+    document.getElementById('btnPergunta').addEventListener('click', ()=>show('pergunta'));
+    document.getElementById('btnDesafio').addEventListener('click', ()=>show('desafio'));
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      state.usedPerguntas.clear();
+      state.usedDesafios.clear();
+      output.textContent = 'Histórico limpo! Carrega num botão para continuar.';
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(output.textContent.trim());
+        toast('Copiado!');
+      }catch(e){ toast('Não foi possível copiar.'); }
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async ()=>{
+      const text = output.textContent.trim();
+      if(navigator.share){
+        try{ await navigator.share({ text }); }catch(e){}
+      } else {
+        try{ await navigator.clipboard.writeText(text); toast('Partilha não suportada. Texto copiado.'); }
+        catch(e){ toast('Partilha não suportada.'); }
+      }
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', ()=>{
+      if(!document.fullscreenElement){
+        document.documentElement.requestFullscreen().catch(()=>{});
+      }else{
+        document.exitFullscreen().catch(()=>{});
+      }
+    });
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed'; t.style.left='50%'; t.style.bottom='24px'; t.style.transform='translateX(-50%)';
+      t.style.background='rgba(0,0,0,.8)'; t.style.color='white'; t.style.padding='10px 14px'; t.style.borderRadius='999px'; t.style.fontSize='13px'; t.style.border='1px solid rgba(255,255,255,.15)';
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.remove(); }, 1400);
+    }
+  </script>
+</body>
+</html>
